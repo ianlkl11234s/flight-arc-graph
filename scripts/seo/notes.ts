@@ -505,6 +505,7 @@ ${html}</div>
 </aside>${pager}${relatedBlock}
 </article>
 </main>${footer()}
+<script type="module" src="/analytics.js"></script>
 </body>
 </html>
 `;
@@ -551,6 +552,7 @@ ${head({ title, description, url, origin, image: `${origin}/og-image.jpg`, type:
 <p class="notes-listing__lead">${esc(description)}</p>${hero}${grid}
 </div>
 </main>${footer()}
+<script type="module" src="/analytics.js"></script>
 </body>
 </html>
 `;

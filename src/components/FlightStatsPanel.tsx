@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { routeCode, trackFlightArcEvent } from "../lib/googleAnalytics";
 import type { Flight, StatsTab, StatsDrillDown } from "../types";
 import { AIRPORT_INFO } from "../map/cameraPresets";
 import { ICAO_TO_IATA } from "../data/flightLoader";
@@ -802,6 +803,14 @@ export function FlightStatsPanel({
   const [tab, setTab] = useState<StatsTab>("airport");
   const [drillDown, setDrillDown] = useState<StatsDrillDown | null>(null);
 
+  const selectDetail = (detail: StatsDrillDown | null) => {
+    if (detail?.type === "route") {
+      const [from, to] = detail.key.split("|");
+      const code = from && to && routeCode(from, to);
+      if (code) trackFlightArcEvent("route_explore", code);
+    }
+    setDrillDown(detail);
+  };
   const handleSelectAirport = (icao: string) => { onSelectAirport(icao); setTab("airport"); setDrillDown(null); };
 
   return (
@@ -834,7 +843,10 @@ export function FlightStatsPanel({
 
       {tab === "airport" ? (
         <AirportTab flights={filteredFlights} icao={selectedAirport}
-          drillDown={drillDown} setDrillDown={setDrillDown} onSelectFlight={onSelectFlight} />
+          drillDown={drillDown} setDrillDown={selectDetail} onSelectFlight={(id) => {
+            trackFlightArcEvent("flight_click");
+            onSelectFlight(id);
+          }} />
       ) : (
         <AllTaiwanTab flights={allFlights} onSelectAirport={handleSelectAirport} />
       )}

@@ -56,7 +56,9 @@ describe("renderAirportPage", () => {
     assert.ok(html.includes(`${ORIGIN}/og-image.jpg`));
     assert.ok(html.includes('name="twitter:card"'));
     assert.ok(!html.includes("zeabur.app"));
-    assert.ok(!/<script(?![^>]*ld\+json)/.test(html), "不可載入 JS");
+    assert.deepEqual(html.match(/<script(?![^>]*ld\+json)[^>]*>/gi), [
+      '<script type="module" src="/analytics.js">',
+    ], "機場頁只載入本地的分析偏好模組，不能直接載入第三方標記");
   });
 
   it("JSON-LD 可解析，含 Airport 與 BreadcrumbList", () => {

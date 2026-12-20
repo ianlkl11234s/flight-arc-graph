@@ -4,6 +4,14 @@ import fs from "fs";
 import path from "path";
 
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      input: { index: "index.html", analytics: "src/privacy/staticAnalytics.ts" },
+      output: {
+        entryFileNames: (entry) => entry.name === "analytics" ? "analytics.js" : "assets/[name]-[hash].js",
+      },
+    },
+  },
   plugins: [
     react(),
     {

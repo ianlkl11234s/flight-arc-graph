@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import mapboxgl, { type Map as MapboxMap } from "mapbox-gl";
-import type { DepArrFilter, Scope, TrackMode, RenderMode, DisplayMode, DataSource, Region, TrailDisplay, SavedAirportSet } from "./types";
+import type { DepArrFilter, Scope, TrackMode, RenderMode, DisplayMode, DataSource, Region, TrailDisplay, SavedAirportSet, Flight } from "./types";
 import { computeFitBoundsForSet } from "./map/fitBoundsForSet";
 import { EVENT_PRESETS, type EventPreset } from "./map/events";
 import { BUILTIN_SETS } from "./map/savedSets";
@@ -70,6 +70,8 @@ import { bootMaskVisible } from "./components/boot/bootSequence";
 import { bootRadarPoints } from "./components/boot/radar";
 import { useBootPhase } from "./components/boot/useBootPhase";
 import { ALL_OVERLAYS_CLOSED, overlaysOpen, overlaysToClose, type OverlayKey, type OverlayState } from "./ui/overlayMutex";
+import { AnalyticsConsent } from "./components/AnalyticsConsent";
+import { routeCode, trackFlightArcEvent } from "./lib/googleAnalytics";
 
 // ── Atlas 機場點：點擊 popup ──
 interface AtlasProps {
@@ -402,6 +404,7 @@ export default function App() {
   const [viewshedOpacity, setViewshedOpacity] = useState(0.5);
   const [viewshedSharpness, setViewshedSharpness] = useState(0.5);
   const [showInfo, setShowInfo] = useState(false);
+  const [showAnalyticsSettings, setShowAnalyticsSettings] = useState(false);
   // 左側 rail 面板（進站預設收起，Q6；圖說旁的引導入口也會開它）
   const [railPanel, setRailPanel] = useState<PanelId | null>(null);
   const [airspaceSelection, setAirspaceSelection] = useState<{ selected: AirspaceFeature; others: AirspaceFeature[] } | null>(null);
@@ -999,6 +1002,22 @@ export default function App() {
       if (cam) mapRef.current.flyTo({ center: cam.center, zoom: cam.zoom, pitch: cam.pitch, bearing: cam.bearing, duration: 2000 });
     }
   }, [dataSource, selectAirportSingle, selectedAirport, airportMeta, airportCatalog]);
+  const handleAirportSelection = useCallback((icao: string) => {
+    trackFlightArcEvent("airport_select", icao);
+    openAirport(icao);
+  }, [openAirport]);
+  const handleMobileAirportSelection = useCallback((icao: string) => {
+    trackFlightArcEvent("airport_select", icao);
+    selectAirportSingle(icao);
+  }, [selectAirportSingle]);
+  const handleMapModeChange = useCallback((mode: RenderMode) => {
+    if (mode !== renderMode) trackFlightArcEvent("map_mode_change", mode);
+    setRenderMode(mode);
+  }, [renderMode]);
+  const handleFlightSelection = useCallback((id: string | null) => {
+    if (id) trackFlightArcEvent("flight_click");
+    setSelectedFlightId(id);
+  }, []);
   const openAirportRef = useRef(openAirport);
   openAirportRef.current = openAirport;
 
@@ -1630,6 +1649,7 @@ export default function App() {
           container.clientWidth, container.clientHeight,
         );
         if (flightId) {
+          trackFlightArcEvent("flight_click");
           // 單擊航班 → dock 航班卡 + 選取圈（追蹤要按卡片上的「追蹤這班」，Q5）
           setFlightCardId(flightId);
           setSelectionRing({ x: e.point.x, y: e.point.y });
@@ -1652,6 +1672,7 @@ export default function App() {
             atlasPopupRef.current = popup;
             // 主動作：開啟機場（單選並飛過去，R11）；次動作：加入組合
             popup.getElement()?.querySelector<HTMLButtonElement>("[data-atlas-open]")?.addEventListener("click", () => {
+              trackFlightArcEvent("airport_select", atlasProps.icao);
               openAirportRef.current(atlasProps.icao);
               popup.remove();
             });
@@ -1717,6 +1738,11 @@ export default function App() {
     setTrackMode("single");
     setSelectedFlightId(id);
   }, []);
+  const startTrackingRoute = useCallback((flight: Flight) => {
+    const code = routeCode(flight.origin_icao, flight.dest_icao);
+    if (code) trackFlightArcEvent("route_explore", code);
+    startTracking(flight.fr24_id);
+  }, [startTracking]);
   const stopTracking = useCallback(() => {
     setTrackMode("stack");
     setSelectedFlightId(null);
@@ -2217,6 +2243,7 @@ export default function App() {
     const url = `${window.location.origin}${path}`;
     try {
       await navigator.clipboard.writeText(url);
+      trackFlightArcEvent("share_map");
       return true;
     } catch {
       // clipboard API 不可用（非安全來源等）→ 退回 execCommand
@@ -2229,9 +2256,14 @@ export default function App() {
       let ok = false;
       try { ok = document.execCommand("copy"); } catch { ok = false; }
       ta.remove();
+      if (ok) trackFlightArcEvent("share_map");
       return ok;
     }
   };
+  const handleTimelineToggle = useCallback(() => {
+    if (!timeline.playing) trackFlightArcEvent("timeline_play");
+    timeline.toggle();
+  }, [timeline]);
 
   return (
     <ThemeProvider isDark={isDarkTheme}>
@@ -2470,12 +2502,12 @@ export default function App() {
             onScopeChange={handleScopeChange}
             onTrackModeChange={setTrackMode}
             onTimeWindowChange={setTimeWindow}
-            onFlightSelect={setSelectedFlightId}
+            onFlightSelect={handleFlightSelection}
             airports={airports}
             airportCatalog={airportCatalog}
             airportMeta={airportMeta}
             selectedAirport={selectedAirport}
-            onAirportChange={openAirport}
+            onAirportChange={handleAirportSelection}
             onLocationJump={(icao) => {
               const m = airportMeta[icao];
               const cam = cameraForAirport(
@@ -2533,7 +2565,7 @@ export default function App() {
             summaryFlights={finalFlights}
             rangeDays={timeline.rangeDays}
             statsAllFlights={allFlights}
-            onStatsSelectAirport={openAirport}
+            onStatsSelectAirport={handleAirportSelection}
             onStatsSelectFlight={(id) => {
               startTracking(id);
               setRailPanel(null);
@@ -2652,7 +2684,7 @@ export default function App() {
               isMultiDateMode={timeline.isMultiDateMode}
               subjectLabel={captionCode}
               hourBins={hourBins}
-              onToggle={timeline.toggle}
+              onToggle={handleTimelineToggle}
               onSpeedChange={timeline.setSpeed}
               onSeekByProgress={timeline.seekByProgress}
               onSeek={timeline.seek}
@@ -2690,7 +2722,7 @@ export default function App() {
                   flight={cardFlight}
                   currentTime={timeline.currentTime}
                   tracking={trackMode === "single" && selectedFlightId === cardFlight.fr24_id}
-                  onTrack={() => startTracking(cardFlight.fr24_id)}
+                  onTrack={() => startTrackingRoute(cardFlight)}
                   onStopTrack={stopTracking}
                   onClose={closeFlightCard}
                 />
@@ -2723,7 +2755,7 @@ export default function App() {
             onTrajColorByChange={handleTrajColorByChange}
             depArrColorDisabledReason={depArrDisabledReason}
             renderMode={renderMode}
-            onRenderModeChange={setRenderMode}
+            onRenderModeChange={handleMapModeChange}
             mapStyleId={mapStyleId}
             onMapStyleChange={setMapStyleId}
             onCapture={() => setCaptureMode(true)}
@@ -2741,9 +2773,9 @@ export default function App() {
           <MobileHeader
             airports={airports}
             selectedAirport={selectedAirport}
-            onAirportChange={selectAirportSingle}
+            onAirportChange={handleMobileAirportSelection}
             renderMode={renderMode}
-            onRenderModeChange={setRenderMode}
+            onRenderModeChange={handleMapModeChange}
             onCapture={() => setCaptureMode(true)}
             onInfo={() => setShowInfo(true)}
             onCopyLink={handleCopyLink}
@@ -2780,7 +2812,7 @@ export default function App() {
               subjectLabel={captionCode}
               hourBins={hourBins}
               fixedExpanded
-              onToggle={timeline.toggle}
+              onToggle={handleTimelineToggle}
               onSpeedChange={timeline.setSpeed}
               onSeekByProgress={timeline.seekByProgress}
               onSeek={timeline.seek}
@@ -2837,7 +2869,7 @@ export default function App() {
                       selectedFlightId={selectedFlightId}
                       onScopeChange={setScope}
                       onTrackModeChange={setTrackMode}
-                      onFlightSelect={setSelectedFlightId}
+                      onFlightSelect={handleFlightSelection}
                     />
                     <SheetNote>
                       {finalFlights.length} flights
@@ -2925,7 +2957,7 @@ export default function App() {
             flight={cardFlight}
             currentTime={timeline.currentTime}
             tracking={trackMode === "single" && selectedFlightId === cardFlight.fr24_id}
-            onTrack={() => startTracking(cardFlight.fr24_id)}
+            onTrack={() => startTrackingRoute(cardFlight)}
             onStopTrack={stopTracking}
             onClose={closeFlightCard}
           />
@@ -2933,7 +2965,9 @@ export default function App() {
       )}
 
       {/* ── Info Modal ── */}
-      <InfoModal open={showInfo} onClose={() => setShowInfo(false)} isMobile={isMobile} />
+      <InfoModal open={showInfo} onClose={() => setShowInfo(false)} isMobile={isMobile} onAnalyticsSettings={() => { setShowInfo(false); setShowAnalyticsSettings(true); }} />
+
+      {!captureMode && !bootMask && <AnalyticsConsent open={showAnalyticsSettings} onClose={() => setShowAnalyticsSettings(false)} />}
 
       {/* ── 開場雷達遮罩（蓋在地圖上；地圖在下面照常初始化）── */}
       {bootMask && (

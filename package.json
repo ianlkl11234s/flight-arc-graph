@@ -8,6 +8,7 @@
     "typecheck": "tsc -b",
     "design:guard": "node scripts/design/design-guard.mjs && node scripts/design/check-tokens-sync.mjs",
     "design:test": "node --import tsx --test 'scripts/design/tests/*.test.mjs'",
+    "test:analytics": "node --import tsx --test 'scripts/analytics/tests/*.test.ts'",
     "build": "tsc -b && vite build && tsx scripts/seo/generate-airport-pages.ts && tsx scripts/seo/generate-notes.ts",
     "preview": "vite preview",
     "fetch:flights": "tsx scripts/fetch-flights.ts",

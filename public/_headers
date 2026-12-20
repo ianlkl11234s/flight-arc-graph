@@ -10,3 +10,5 @@
   Content-Type: text/plain; charset=utf-8
 /llms.txt
   Content-Type: text/plain; charset=utf-8
+/analytics.js
+  Cache-Control: no-cache

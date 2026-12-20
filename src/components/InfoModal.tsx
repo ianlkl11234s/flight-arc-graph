@@ -2,7 +2,7 @@ import { useState } from "react";
 import { TIPS_BY_CATEGORY } from "../data/tips";
 import { useTheme } from "../styles/ThemeContext";
 import { FONT, RADIUS, SIZE, SPACE } from "../styles/tokens";
-import { Chip, Modal, Segmented } from "../ui";
+import { Button, Chip, Modal, Segmented } from "../ui";
 import { INFO_ELEMENT_COLORS, INFO_SOURCE_COLORS } from "../types/dataColors";
 
 type BottomTab = "guide" | "about" | "profile";
@@ -13,6 +13,7 @@ interface InfoModalProps {
   open: boolean;
   onClose: () => void;
   isMobile: boolean;
+  onAnalyticsSettings: () => void;
 }
 
 /* ── 取色：由 useTheme().tokens 映射（沿用原本的語意名稱） ── */
@@ -534,7 +535,7 @@ const PAGE_TITLES: Record<string, Record<Lang, string>> = {
 
 /* ── 主元件 ── */
 
-export function InfoModal({ open, onClose, isMobile }: InfoModalProps) {
+export function InfoModal({ open, onClose, isMobile, onAnalyticsSettings }: InfoModalProps) {
   const S = useS();
   const [activeTab, setActiveTab] = useState<BottomTab>("guide");
   const [guidePage, setGuidePage] = useState<GuidePage>("getting-started");
@@ -649,7 +650,8 @@ export function InfoModal({ open, onClose, isMobile }: InfoModalProps) {
       width={isMobile ? "calc(100vw - 16px)" : "min(920px, 92vw)"}
     >
       {isMobile && renderMobileNav()}
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: SPACE.s8 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: SPACE.s8 }}>
+        <Button variant="ghost" onClick={onAnalyticsSettings}>Google Analytics Cookie</Button>
         <Segmented<Lang>
           ariaLabel="語言"
           options={[{ value: "zh", label: "ZH" }, { value: "en", label: "EN" }]}

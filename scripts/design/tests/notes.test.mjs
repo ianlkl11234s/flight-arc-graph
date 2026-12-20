@@ -165,7 +165,12 @@ describe("renderNote", () => {
   });
   it("JSON-LD 內 < 被跳脫、內文 raw HTML 被 escape", () => {
     const h = renderNote(post({ title: "a</script>b" }, "## 一\n\n<script>alert(1)</script>\n"), ctx);
-    assert.equal(h.split("</script>").length - 1, 2); // 只剩 notes.js 與 JSON-LD 自己的結尾
+    assert.deepEqual(h.match(/<script[^>]*>/gi), [
+      '<script src="/notes/notes.js">',
+      '<script type="application/ld+json">',
+      '<script type="module" src="/analytics.js">',
+    ]);
+    assert.equal(h.split("</script>").length - 1, 3);
     assert.ok(!h.includes("<script>alert"));
   });
 });

@@ -190,6 +190,7 @@ ${aircraftSection}
 <p><a href="/">Flight Arc 首頁</a> · <a href="/airports/">所有機場</a></p>
 </footer>
 </main>
+<script type="module" src="/analytics.js"></script>
 </body>
 </html>
 `;
@@ -249,6 +250,7 @@ ${sections}
 <p><a href="/">Flight Arc 首頁</a></p>
 </footer>
 </main>
+<script type="module" src="/analytics.js"></script>
 </body>
 </html>
 `;
