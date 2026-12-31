@@ -63,6 +63,13 @@ Don't use this map for navigation or flight planning.
 | Restricted and controlled airspace | OpenAIP (CC BY-NC-SA 4.0, non-commercial use only) |
 | Base maps | Mapbox, OpenStreetMap |
 
+## How it works
+
+- **One airport, one day, one file.** Flight paths are split by airport and date, so choosing a busy airport doesn't download every day we have. See [`flightLoader.ts`](src/data/flightLoader.ts).
+- **Wide views use a lighter copy.** Region and world views read a simplified file, not every full path.
+- **Memory has a limit.** The site counts path points, not files, because one busy day can be far larger than another. When the limit is reached, it drops the data you used longest ago.
+- **Late answers are thrown away.** If you switch airports quickly, the site cancels the old request, so it can't replace your new choice.
+
 ## Run it on your computer
 
 You need [Node.js](https://nodejs.org) 22 or later and a [Mapbox access token](https://account.mapbox.com/access-tokens/).
