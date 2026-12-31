@@ -21,7 +21,7 @@ Session 結束時：
 | # | 地方 | 更新條件 | 內容 |
 |---|------|---------|------|
 | 1 | `docs/backlog/` 狀態檔 | 本 session 有進度或新待辦 | `data-fetching-status.md`（接力點、完成項、目標清單）、`refactoring-roadmap.md` 第六節進度表（Phase 狀態、順手做清單） |
-| 2 | README「軌跡資料量（Track Coverage）」表 | **僅當本 session 有抓資料** | region 軌跡數、總筆數、Top 15 機場、最後更新日 — 數字一律以重建後的 `public/tracks/manifest.json` 為準 |
+| 2 | docs/TECHNICAL.md「軌跡資料量（Track Coverage）」表＋兩份 README 的約數 | **僅當本 session 有抓資料** | region 軌跡數、總筆數、Top 15 機場、最後更新日 — 數字一律以重建後的 `public/tracks/manifest.json` 為準 |
 | 3 | auto-memory | 有值得跨 session 留的事 | 接力點、教訓、用戶偏好 — 交給 Claude 內建的記憶指引處理（不在 repo 內，不進 commit） |
 
 事故紀錄（現象/根因/對策）另有去處：長文寫 `.claude/pitfalls/`。
@@ -34,7 +34,7 @@ Session 結束時：
 
 1. `git log --oneline origin/master..HEAD`（本地未 push）+ `git log -15 --oneline` + `git status`
 2. Read `docs/backlog/data-fetching-status.md` 開頭（接力點）與 `refactoring-roadmap.md` 第六節（進度表）
-3. 若本 session 有抓資料：Read README 覆蓋表 + `public/tracks/manifest.json` 摘要
+3. 若本 session 有抓資料：Read docs/TECHNICAL.md 覆蓋表 + `public/tracks/manifest.json` 摘要
 
 **然後**回顧本 session 對話：用戶要求了什麼、做了哪些動作、哪裡卡住、有沒有被糾正。
 
@@ -44,7 +44,7 @@ Session 結束時：
 
 | 事件類型 | 寫到哪 |
 |---|---|
-| 抓完一輪資料 | README 覆蓋表 + data-fetching-status.md（移完成項、記新接力點） |
+| 抓完一輪資料 | docs/TECHNICAL.md 覆蓋表 + 兩份 README 的約數 + data-fetching-status.md（移完成項、記新接力點） |
 | 重構 / 功能有進度 | refactoring-roadmap.md 進度表（或對應 backlog 檔） |
 | 新待辦 idea | docs/backlog/ 對應檔（抓資料類 → data-fetching-status；架構類 → refactoring-roadmap） |
 | 踩坑並修好 | `.claude/pitfalls/` 新檔（現象/根因/對策） |

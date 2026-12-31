@@ -27,7 +27,7 @@ caffeinate -dims npx tsx scripts/fetch-tracks.ts --airports-file scripts/top1000
 # 2. 補救網路 blip：track-failed 新增的 id → scripts/retry-targets.txt → retry-failed-tracks.ts
 # 3. 先重產「完整日期」判定：npx tsx scripts/build-core-airports.ts（漏了 → Atlas「完整資料」停在舊數字）
 #    再重建 manifest：NODE_OPTIONS="--max-old-space-size=12288" npx tsx scripts/split-tracks.ts
-# 4. 同步 README 覆蓋表 + data-fetching-status.md（campaign 進度不用手改，campaign-status 現算）
+# 4. 同步 docs/TECHNICAL.md 覆蓋表與兩份 README 的約數 + data-fetching-status.md（campaign 進度不用手改，campaign-status 現算）
 # 5. 上傳：npm run s3:upload → bash scripts/sync-s3-to-r2.sh（S3 → R2，正式站才看得到）
 # 6. commit scripts/fetch-sessions.ndjson + campaign-top1000.json（帳本進 git = 跨月審計）
 ```
@@ -123,7 +123,7 @@ npx tsx scripts/split-tracks.ts --manifest-only
 
 數字一律以重建後的 `public/tracks/manifest.json` 為準：
 
-1. **README.md「軌跡資料量（Track Coverage）」表** — region 軌跡數、總筆數（`wc -l scripts/track-done.ndjson`）、機場 JSONL 數、Top 15 機場、最後更新日
+1. **docs/TECHNICAL.md「軌跡資料量（Track Coverage）」表**（README.md 與 README.zh-TW.md 的約數和「截至」日期一併更新） — region 軌跡數、總筆數（`wc -l scripts/track-done.ndjson`）、機場 JSONL 數、Top 15 機場、最後更新日
 2. **`docs/backlog/data-fetching-status.md`** — 更新狀態欄、把完成項從接力點/目標清單移到「最近完成」、記新接力點
 3. **記憶 `project_fetch_resume_point.md`** — 若這輪沒抓完，記下接力指令
 
